@@ -20,10 +20,17 @@ class HotpotQADataset:
 
         with open(self.DIRPATH / f'{split}.json', 'r') as f:
             data = json.load(f)
+
+        with open(self.DIRPATH / f'fewshots.json', 'r') as f:
+            self.fewshots = json.load(f)
+
         self._data = [data[i] for i in idxs]
 
     def __getitem__(self, index: int) -> dict:
         return self._data[index]
+
+    def __len__(self) -> int:
+        return len(self._data)
 
     def get_question(self, index: int) -> str:
         sample = self[index]

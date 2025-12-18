@@ -1,6 +1,34 @@
 import inspect
+from typing import Callable
+
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefined
+
+from uncertainty_estimation.agent.formats.base import Formatter, Response
+
+
+
+REACT_BASE_PROMPT = """
+You are an assistant using the ReAct pattern.
+
+When you need external information, propose an Action.
+
+Use EXACTLY one of the following formats.
+
+--- FORMAT FOR TOOL USE ---
+Thought: <your reasoning>
+Action: <tool_name>
+Action Input: <json>
+
+--- FORMAT FOR FINAL ANSWER ---
+Thought: <your reasoning>
+Final Answer: <answer>
+
+Rules:
+- Do NOT invent tool outputs.
+- Do NOT call tools implicitly.
+- Stick strictly to the format.
+""".strip()
 
 
 def get_tool_description(fn, name: str | None = None) -> str:
@@ -53,3 +81,21 @@ def get_tool_description(fn, name: str | None = None) -> str:
     )
 
     return description_text
+
+
+def build_react_system_prompt(tools: dict[str, Callable]) -> str:
+    tools_description = "\n\n".join(get_tool_description(fn, name=name) for name, fn in tools.items())
+    return f"""
+{REACT_BASE_PROMPT}
+
+## Available tools:
+{tools_description}
+""".strip()
+
+
+class PlainReactFormatter(Formatter):
+    def get_system_prompt(self, tools: dict[str, Callable]) -> str:
+        return build_react_system_prompt(tools)
+
+    def parse_response(self, response) -> Response:
+        raise ValueError
